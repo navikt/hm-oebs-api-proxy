@@ -51,10 +51,7 @@ class ServiceforespørselDao(
                 sf.notat == null -> parameterOf<String>(null)
                 else -> jsonMapper.writeValueAsString(sf.notat)
             },
-            "kontaktopplysninger" to when {
-                sf.kontaktopplysninger == null -> parameterOf<String>(null)
-                else -> jsonMapper.writeValueAsString(sf.kontaktopplysninger)
-            },
+            "kontaktopplysninger" to (sf.kontaktopplysninger ?: parameterOf<String>(null)),
         )
 
         return tx.update(sql, params).actualRowCount
