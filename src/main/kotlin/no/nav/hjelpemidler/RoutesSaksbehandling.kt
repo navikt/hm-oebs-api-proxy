@@ -50,8 +50,6 @@ fun Route.saksbehandling() {
             try {
                 val sfRequest = call.receive<ServiceforespørselRequest>()
 
-                log.info { "SF request: $sfRequest" }
-
                 database.transaction {
                     val personinformasjon = personinformasjonDao.hentPersoninformasjon(sfRequest.fødselsnummer)
                         .filter(Personinformasjon::aktiv)
@@ -65,8 +63,6 @@ fun Route.saksbehandling() {
 
                         else -> sfRequest
                     }
-
-                    log.info { "SF i opprett SF: $sf" }
 
                     val serviceforespørsel = Serviceforespørsel(
                         fødselsnummer = sf.fødselsnummer,

@@ -12,18 +12,14 @@ private val log = KotlinLogging.logger {}
 
 class ServiceforespørselDao(
     private val tx: JdbcOperations,
-    private val isDev: Boolean = Environment.current.isDev,
 ) {
     fun opprettServiceforespørsel(sf: Serviceforespørsel): Int {
-        val extraColumns = if (isDev) ", kontakt_opplysninger" else ""
-        val extraValues = if (isDev) ", :kontaktopplysninger" else ""
-
         val sql = """
                 INSERT INTO apps.xxrtv_cs_digihot_sf_opprett
                 (id, fnr, navn, stonadsklass, sakstype, resultat, sfdato, referansenummer, kilde, processed, last_update_date,
-                 last_updated_by, creation_date, created_by, job_id, saksblokk, beskrivelse, json_artikkelinfo_in, json_notatinfo_in$extraColumns )
+                 last_updated_by, creation_date, created_by, job_id, saksblokk, beskrivelse, json_artikkelinfo_in, json_notatinfo_in, kontakt_opplysninger)
                 VALUES (apps.xxrtv_cs_digihot_sf_opprett_s.nextval, :fnr, :navn, :stonadsklasse, :sakstype, :resultat, SYSDATE,
-                        :referansenummer, :kilde, :processed, SYSDATE, :oppdatertAv, SYSDATE, :oppdatertAv, :jobId, 'X', :beskrivelse, :artikler, :notat$extraValues )
+                        :referansenummer, :kilde, :processed, SYSDATE, :oppdatertAv, SYSDATE, :oppdatertAv, :jobId, 'X', :beskrivelse, :artikler, :notat, :kontaktopplysninger )
         """.trimIndent()
 
         val params = mutableMapOf(
@@ -55,41 +51,12 @@ class ServiceforespørselDao(
                 sf.notat == null -> parameterOf<String>(null)
                 else -> jsonMapper.writeValueAsString(sf.notat)
             },
+            "kontaktopplysninger" to when {
+                sf.kontaktopplysninger == null -> parameterOf<String>(null)
+                else -> jsonMapper.writeValueAsString(sf.kontaktopplysninger)
+            },
         )
-        if (isDev) {
-            params["kontaktopplysninger"] = sf.kontaktopplysninger ?: parameterOf<String>(null)
-        }
-
-        log.info { "Oppretter SF: $sql params: $params ko: ${sf.kontaktopplysninger}" }
 
         return tx.update(sql, params).actualRowCount
-    }
-
-    fun finnFeilendeServiceforespørsler(): List<ServiceforespørselFeil> = tx.list(
-        """
-            SELECT id,
-                   saksnummer,
-                   referansenummer,
-                   processed,
-                   sf_nummer,
-                   feilmelding,
-                   kommentar,
-                   creation_date,
-                   last_update_date
-            FROM apps.xxrtv_cs_digihot_sf_opprett
-            WHERE feilmelding IS NOT NULL
-        """.trimIndent(),
-    ) { row ->
-        ServiceforespørselFeil(
-            id = row.stringOrNull("id"),
-            saksnummer = row.stringOrNull("saksnummer"),
-            referansenummer = row.stringOrNull("referansenummer"),
-            processed = row.stringOrNull("processed"),
-            sfNummer = row.stringOrNull("sf_nummer"),
-            feilmelding = row.stringOrNull("feilmelding"),
-            kommentar = row.stringOrNull("kommentar"),
-            creationDate = row.stringOrNull("creation_date"),
-            lastUpdateDate = row.stringOrNull("last_update_date"),
-        )
     }
 }

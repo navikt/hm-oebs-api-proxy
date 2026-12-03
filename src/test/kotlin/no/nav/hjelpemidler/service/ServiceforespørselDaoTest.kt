@@ -46,7 +46,7 @@ class ServiceforespørselDaoTest {
         val params = slot<Map<String, Any?>>()
         every { tx.update(capture(sql), capture(params)) } returns UpdateResult(1)
 
-        ServiceforespørselDao(tx, isDev).opprettServiceforespørsel(serviceforespørsel()) shouldBe 1
+        ServiceforespørselDao(tx).opprettServiceforespørsel(serviceforespørsel()) shouldBe 1
 
         return sql.captured.toString() to params.captured
     }
