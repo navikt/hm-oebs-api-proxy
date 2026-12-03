@@ -163,6 +163,7 @@ CREATE TABLE IF NOT EXISTS apps.xxrtv_cs_digihot_sf_opprett
     beskrivelse          VARCHAR2(255),
     json_artikkelinfo_in TEXT,
     json_notatinfo_in    TEXT,
+    kontakt_opplysninger TEXT
 
     PRIMARY KEY (id)
 );
