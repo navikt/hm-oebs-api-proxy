@@ -12,6 +12,7 @@ import io.ktor.server.routing.application
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import no.nav.hjelpemidler.client.OebsApiClient
+import no.nav.hjelpemidler.configuration.Environment
 import no.nav.hjelpemidler.database.Database
 import no.nav.hjelpemidler.domain.person.Fødselsnummer
 import no.nav.hjelpemidler.metrics.Prometheus
@@ -64,41 +65,44 @@ fun Route.internal() {
         }
     }
 
-    post("/internal/test-oebs-dblink-view") {
-        data class Request(
-            val hmsnr: String?,
-            val fnr: String?,
-            val enhetsNavn: String?,
-        )
-        data class Response(
-            val utlån: List<UtlånMedProduktinfo>,
-            val brukernummer: Brukernummer?,
-            val tittelForHmsnr: TittelForHmsNr?,
-            val brukerpass: Brukerpass?,
-            val lagerstatus: List<Lagerstatus>,
-        )
+    if (Environment.current.isDev) {
+        post("/internal/test-oebs-dblink-view") {
+            data class Request(
+                val hmsnr: String?,
+                val fnr: String?,
+                val enhetsNavn: String?,
+            )
 
-        val req = call.receive<Request>()
+            data class Response(
+                val utlån: List<UtlånMedProduktinfo>,
+                val brukernummer: Brukernummer?,
+                val tittelForHmsnr: TittelForHmsNr?,
+                val brukerpass: Brukerpass?,
+                val lagerstatus: List<Lagerstatus>,
+            )
 
-        val hmsnr = req.hmsnr ?: "014112"
-        val fnr = req.fnr ?: "26848497710"
-        val enhetsNavn = req.enhetsNavn
+            val req = call.receive<Request>()
 
-        val hjelpemiddeloversikt = hjelpemiddeloversiktService.hentHjelpemiddeloversikt(fnr)
-        call.respond(
-            database.transaction {
-                Response(
-                    utlån = hjelpemiddeloversikt,
-                    brukernummer = brukernummerDao.hentBrukernummer(Fødselsnummer(fnr)),
-                    tittelForHmsnr = tittelForHmsnrDao.hentTittelForHmsnr(hmsnr),
-                    brukerpass = brukerpassDao.brukerpassForFnr(fnr),
-                    lagerstatus = if (enhetsNavn == null) {
-                        lagerDao.hentLagerstatus(hmsnr)
-                    } else {
-                        listOfNotNull(lagerDao.hentLagerstatusForSentral(hmsnr, enhetsNavn))
-                    },
-                )
-            },
-        )
+            val hmsnr = req.hmsnr ?: "014112"
+            val fnr = req.fnr ?: "26848497710"
+            val enhetsNavn = req.enhetsNavn
+
+            val hjelpemiddeloversikt = hjelpemiddeloversiktService.hentHjelpemiddeloversikt(fnr)
+            call.respond(
+                database.transaction {
+                    Response(
+                        utlån = hjelpemiddeloversikt,
+                        brukernummer = brukernummerDao.hentBrukernummer(Fødselsnummer(fnr)),
+                        tittelForHmsnr = tittelForHmsnrDao.hentTittelForHmsnr(hmsnr),
+                        brukerpass = brukerpassDao.brukerpassForFnr(fnr),
+                        lagerstatus = if (enhetsNavn == null) {
+                            lagerDao.hentLagerstatus(hmsnr)
+                        } else {
+                            listOfNotNull(lagerDao.hentLagerstatusForSentral(hmsnr, enhetsNavn))
+                        },
+                    )
+                },
+            )
+        }
     }
 }
